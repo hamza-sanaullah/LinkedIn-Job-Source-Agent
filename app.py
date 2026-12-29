@@ -3,6 +3,7 @@
 import importlib.util
 import os
 import pathlib
+import socket
 import sys
 
 import gradio as gr
@@ -27,6 +28,15 @@ with gr.Blocks(title="JobNova Status") as demo:
 
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
+
+def _port_in_use(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        return sock.connect_ex(("127.0.0.1", port)) == 0
+
+
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", "7860"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    port = int(os.getenv("PORT", os.getenv("GRADIO_SERVER_PORT", "7860")))
+    if not _port_in_use(port):
+        uvicorn.run(app, host="0.0.0.0", port=port)
+    else:
+        print(f"Port {port} is already bound by the host runner; skipping duplicate uvicorn.run().", flush=True)
