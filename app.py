@@ -7,6 +7,15 @@ import sys
 
 import gradio as gr
 
+try:
+    import spaces
+except ImportError:
+    class _NoSpaces:
+        @staticmethod
+        def GPU(fn=None, *args, **kwargs):
+            return fn if fn is not None else (lambda f: f)
+    spaces = _NoSpaces()
+
 # Ensure this folder is importable as the `product2` package.
 ROOT = pathlib.Path(__file__).resolve().parent
 if "product2" not in sys.modules:
@@ -24,6 +33,7 @@ from product2.api import benchmark_summary  # noqa: E402
 from product2.config import Settings  # noqa: E402
 
 
+@spaces.GPU(duration=60)
 def run_lookup(linkedin_url: str):
     url = (linkedin_url or "").strip()
     if not url:
