@@ -127,4 +127,4 @@ with gr.Blocks(title="JobNova | LinkedIn Job Source Agent") as demo:
             )
 
 if __name__ == "__main__":
-    demo.launch()
+    demo.launch(ssr_mode=False)
