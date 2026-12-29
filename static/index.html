@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>JobNova | Job Source Agent</title>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/style.css?v=6">
+  <script src="/assets/app.js?v=6" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/assets/mark.svg" width="38" height="38" alt="">
+        <div><strong>JobNova</strong><span>Intelligence workspace</span></div>
+      </div>
+      <div class="system-status" id="system-status"><i></i><span>Checking configuration</span></div>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div class="eyebrow"><span class="eyebrow-line"></span> PRODUCT 02 <span class="divider">/</span> SOURCE DISCOVERY</div>
+      <h1>LinkedIn Job Source Agent</h1>
+      <p>Find the employer’s verified jobs board and matching job posting from a single LinkedIn URL.</p>
+      <div class="view-switch" role="tablist" aria-label="Workspace views">
+        <button type="button" class="view-btn active" id="view-lookup-btn" role="tab" aria-selected="true">Single lookup</button>
+        <button type="button" class="view-btn" id="view-benchmark-btn" role="tab" aria-selected="false">Benchmark (20 URLs)</button>
+      </div>
+    </section>
+
+    <div id="lookup-view">
+
+    <section class="card input-card" aria-labelledby="input-heading">
+      <div class="card-heading">
+        <div class="icon-box" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a4 4 0 0 0 6 .3l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"/><path d="M14 11a4 4 0 0 0-6-.3l-3 3a4 4 0 0 0 5.7 5.7l1.7-1.7"/></svg>
+        </div>
+        <div><h2 id="input-heading">Submit a job URL</h2><p>Paste a public LinkedIn job posting to begin.</p></div>
+      </div>
+      <form id="source-form">
+        <label for="linkedin-url">LinkedIn job URL</label>
+        <div class="input-row">
+          <input id="linkedin-url" name="linkedin_url" type="url" required
+                 placeholder="https://www.linkedin.com/jobs/view/..." autocomplete="off">
+          <button class="primary" id="submit-button" type="submit">
+            <span class="button-label">Find jobs page</span><span class="arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="input-help"><span>Supports LinkedIn job view and search URLs.</span>
+          <button type="button" class="text-button" id="example-button">Use Harvey example</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="pipeline" aria-label="Discovery workflow">
+      <div class="step" id="step-extract"><span class="step-number">01</span><div><strong>Extract</strong><small>Apify job details</small></div></div>
+      <div class="step" id="step-discover"><span class="step-number">02</span><div><strong>Discover</strong><small>Tavily web search</small></div></div>
+      <div class="step" id="step-verify"><span class="step-number">03</span><div><strong>Verify</strong><small>Board &amp; exact job</small></div></div>
+    </section>
+
+    <section class="card result-card" aria-labelledby="result-heading">
+      <div class="result-header">
+        <div><div class="section-kicker">OUTPUT</div><h2 id="result-heading">Discovery result</h2></div>
+        <span class="badge neutral" id="result-status">Awaiting input</span>
+      </div>
+
+      <div id="live-message" role="status" aria-live="polite"></div>
+
+      <div id="stats-wrap" hidden>
+        <div class="stats-grid" id="live-stats"></div>
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="32" height="32" rx="7"/><path d="M15 18h18M15 24h13M15 30h8"/></svg>
+        </div>
+        <strong>Your result will appear here</strong>
+        <p>Submit a URL to view the verified board, exact job match, and step-by-step activity.</p>
+      </div>
+
+      <div id="result-content" hidden>
+        <div class="tabs" role="tablist" aria-label="Result views">
+          <button type="button" role="tab" aria-selected="true" aria-controls="overview-panel" id="overview-tab">Overview</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="apify-panel" id="apify-tab">Apify data</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="activity-panel" id="activity-tab">Activity log</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="json-panel" id="json-tab">JSON</button>
+        </div>
+        <div id="overview-panel" role="tabpanel" aria-labelledby="overview-tab"></div>
+        <div id="apify-panel" role="tabpanel" aria-labelledby="apify-tab" hidden></div>
+        <div id="activity-panel" role="tabpanel" aria-labelledby="activity-tab" hidden>
+          <details id="fetched-pages-box" class="fetched-box" hidden>
+            <summary id="fetched-pages-summary">Pages fetched (0)</summary>
+            <ul id="fetched-pages-list" class="clean-list"></ul>
+          </details>
+          <ul id="live-log" class="activity-log"></ul>
+        </div>
+        <div id="json-panel" role="tabpanel" aria-labelledby="json-tab" hidden>
+          <div class="json-toolbar"><button type="button" class="text-button" id="copy-button">Copy JSON</button></div>
+          <pre id="json-output"></pre>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <section class="card result-card" id="benchmark-view" hidden aria-labelledby="bench-heading">
+      <div class="result-header">
+        <div><div class="section-kicker">EVALUATION</div><h2 id="bench-heading">20-URL jobs benchmark</h2></div>
+        <span class="badge neutral" id="bench-file">Loading…</span>
+      </div>
+      <div class="stats-grid" id="bench-stats"></div>
+      <div class="table-wrap">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Company &amp; Role</th>
+              <th>LinkedIn</th>
+              <th>Status</th>
+              <th>Verified Jobs Board</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="bench-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <footer>JobNova <span>·</span> Source Agent workspace</footer>
+  </main>
+</body>
+</html>
