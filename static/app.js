@@ -380,47 +380,38 @@ form.addEventListener("submit", async (event) => {
   setStep("extract");
   let count = 0;
   try {
-    const response = await fetch("/api/source/stream", {
+    // Step 1: Fast extraction (Apify / Scrapingdog)
+    const extRes = await fetch("/api/step/extract", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ linkedin_url: submittedUrl }),
     });
-    if (!response.ok || !response.body) throw new Error("The server could not complete the request.");
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        const evt = JSON.parse(line);
-        if (evt.stats) renderStats(evt.stats);
-        if (evt.type === "stage") {
-          message.textContent = evt.message;
-          if (evt.stage === "apify") setStep("extract");
-          if (evt.stage === "ranking") setStep("discover");
-          if (evt.stage === "verify") setStep("verify");
-        } else if (evt.type === "apify_done") {
-          message.textContent = evt.message + " — searching company website & boards…";
-          renderApifyTab(evt.job);
-          setStep("discover");
-          setBadge("Discovering…");
-        } else if (evt.type === "attempt") {
-          appendAttempt(evt.attempt);
-          count += 1;
-          byId("activity-tab").textContent = `Activity log (${count})`;
-        } else if (evt.type === "result") {
-          renderResult(evt.result);
-          message.textContent = "";
-        } else if (evt.type === "error") {
-          throw new Error(evt.message || "Unexpected server error");
-        }
-      }
+    if (!extRes.ok) throw new Error("Extraction request failed.");
+    const extData = await extRes.json();
+    if (!extData.ok) {
+      renderResult(extData.result);
+      message.textContent = "";
+      return;
     }
+
+    renderApifyTab(extData.job);
+    message.textContent = `Extracted ${extData.job.title} at ${extData.job.company} — discovering & verifying jobs board…`;
+    setStep("discover");
+    setBadge("Discovering…");
+
+    // Step 2: Website verification + Tavily search + ScrapingBee rendering + matching
+    const discRes = await fetch("/api/step/discover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        input_linkedin_url: extData.input_linkedin_url,
+        job: extData.job,
+      }),
+    });
+    if (!discRes.ok) throw new Error("Discovery request failed or timed out.");
+    const finalResult = await discRes.json();
+    renderResult(finalResult);
+    message.textContent = "";
   } catch (error) {
     message.textContent = error.message || "Connection failed. Check the API server.";
     setBadge("Request failed", "error");

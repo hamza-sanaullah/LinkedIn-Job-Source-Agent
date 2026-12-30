@@ -1,13 +1,3 @@
----
-title: LinkedIn Job Source Agent
-emoji: 🔎
-colorFrom: indigo
-colorTo: blue
-sdk: gradio
-app_file: app.py
-pinned: false
----
-
 # Product 2 — LinkedIn Job Source Agent
 
 Find an employer's company-wide jobs page from a LinkedIn job URL. The service returns the job details, verified listing, evidence, confidence and failure warnings.

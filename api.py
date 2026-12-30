@@ -28,6 +28,11 @@ class SourceRequest(BaseModel):
     linkedin_url: str
 
 
+class DiscoverRequest(BaseModel):
+    input_linkedin_url: str
+    job: dict
+
+
 @app.get("/health")
 def health():
     settings = Settings()
@@ -99,6 +104,87 @@ def benchmark_summary():
         },
         "rows": cases,
     }
+
+
+@app.post("/api/step/extract")
+def step_extract(request: SourceRequest):
+    from .config import Settings
+    from .crawler import ChainedCrawler
+    from .models import ProviderError
+    from .urls import canonical_linkedin_url
+
+    url = request.linkedin_url
+    canonical = canonical_linkedin_url(url)
+    try:
+        job = ChainedCrawler(Settings()).extract(url)
+        return {"ok": True, "input_linkedin_url": canonical, "job": job.to_dict()}
+    except ValueError as exc:
+        return {
+            "ok": False,
+            "result": {
+                "input_linkedin_url": url, "job": None,
+                "official_company_website": None, "careers_page_url": None,
+                "company_jobs_list_url": None, "job_application_url": None,
+                "job_match_status": "not_found_on_board",
+                "title_match_pct": None, "description_match_pct": None,
+                "similar_jobs": [], "status": "invalid_input", "confidence": "low",
+                "evidence": [], "warnings": [str(exc)],
+                "reason": "The input is not a supported LinkedIn job URL.",
+            },
+        }
+    except ProviderError as exc:
+        return {
+            "ok": False,
+            "result": {
+                "input_linkedin_url": canonical, "job": None,
+                "official_company_website": None, "careers_page_url": None,
+                "company_jobs_list_url": None, "job_application_url": None,
+                "job_match_status": "not_found_on_board",
+                "title_match_pct": None, "description_match_pct": None,
+                "similar_jobs": [], "status": "crawler_error", "confidence": "low",
+                "evidence": [], "warnings": [str(exc)],
+                "failure_category": "crawler_no_data" if "no matching job" in str(exc).lower() else "crawler_error",
+                "reason": str(exc),
+            },
+        }
+
+
+@app.post("/api/step/discover")
+def step_discover(request: DiscoverRequest):
+    from .discovery import DiscoverySession
+    from .models import Job
+    from .ranker import KimiRanker
+    from .renderer import ScrapingBeeRenderer
+    from .search import TavilySearch
+    from .web import fetch_page
+
+    settings = Settings()
+    job = Job(**request.job)
+    result = {
+        "input_linkedin_url": request.input_linkedin_url,
+        "job": job.to_dict(),
+        "official_company_website": None, "careers_page_url": None,
+        "company_jobs_list_url": None, "job_application_url": None,
+        "job_match_status": "not_found_on_board",
+        "title_match_pct": None, "description_match_pct": None,
+        "similar_jobs": [], "status": "not_found", "confidence": "low",
+        "evidence": [], "warnings": [],
+    }
+    if job.closed is True:
+        result["evidence"].append({
+            "source": "apify", "url": request.input_linkedin_url, "detail": "Posting marked closed"
+        })
+    result = DiscoverySession(
+        job,
+        TavilySearch(settings),
+        KimiRanker(settings),
+        fetch_page,
+        result,
+        renderer=ScrapingBeeRenderer(settings),
+    ).run()
+    if job.closed is True and result["status"] == "not_found":
+        result["status"] = "closed"
+    return result
 
 
 @app.post("/api/source")
