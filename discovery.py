@@ -262,7 +262,10 @@ class DiscoverySession:
                     candidates.append(Candidate(link, "official website link", home.url))
 
         site_host = hostname(self.website) if self.website else ""
-        queries = [
+        queries = []
+        if not self.website:
+            queries.append((f'"{self.job.company}" official website', None))
+        queries += [
             (f'"{self.job.company}" "{self.job.title}" careers apply', None),
             (f'"{self.job.company}" careers jobs {site_host}'.strip(), [site_host] if site_host else None),
         ]
@@ -313,10 +316,13 @@ class DiscoverySession:
         return candidates
 
     def recover_website(self, candidates):
-        """Require a matching LinkedIn backlink when the crawler has no usable website."""
-        if self.website or not self.job.company_linkedin_url:
+        """Recover the employer site via matching LinkedIn backlink or domain+title identity."""
+        if self.website:
             return
-        linked_path = urlsplit(self.job.company_linkedin_url).path.rstrip("/")
+        linked_path = (
+            urlsplit(self.job.company_linkedin_url).path.rstrip("/")
+            if self.job.company_linkedin_url else ""
+        )
         for candidate in candidates[:12]:
             if is_ats(candidate.url) or hostname(candidate.url) == "linkedin.com":
                 continue
@@ -327,14 +333,27 @@ class DiscoverySession:
                 continue
             root_url = "https://" + urlsplit(page.url).hostname + "/"
             home = self.inspect(root_url, "company identity")
-            if home and any(hostname(link) == "linkedin.com" and
-                            urlsplit(link).path.rstrip("/") == linked_path for link, _ in home.links):
+            if not home:
+                continue
+            has_linkedin_backlink = bool(linked_path) and any(
+                hostname(link) == "linkedin.com" and
+                urlsplit(link).path.rstrip("/") == linked_path for link, _ in home.links
+            )
+            title_matches_company = contains_name(home.title, self.job.company)
+            if has_linkedin_backlink or title_matches_company:
                 self.website = home.url
+                self.website_verified = True
+                self.website_check_detail = (
+                    "Recovered: employer page links to matching LinkedIn company"
+                    if has_linkedin_backlink
+                    else "Recovered: domain and page title match the employer name"
+                )
                 self.result["official_company_website"] = self.website
                 self.result["evidence"].append({
                     "source": candidate.source, "url": home.url,
-                    "detail": "Employer page links to matching LinkedIn company",
+                    "detail": self.website_check_detail,
                 })
+                self.record("company_identity", "verified", home.url, self.website_check_detail)
                 return
 
     def track_job_link(self, url, label):

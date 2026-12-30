@@ -126,9 +126,9 @@ function renderApifyTab(job) {
   addDetail(grid, "Job title", job.title);
   addDetail(grid, "Location", job.location);
   addDetail(grid, "Closed on LinkedIn", job.closed === true ? "Yes (Closed)" : job.closed === false ? "No (Open)" : "Unknown");
-  addDetail(grid, "Company website (Apify)", job.company_website, true);
+  addDetail(grid, "Company website (Crawler)", job.company_website, true);
   addDetail(grid, "Company LinkedIn", job.company_linkedin_url, true);
-  addDetail(grid, "External apply URL (Apify)", job.external_apply_url, true);
+  addDetail(grid, "External apply URL (Crawler)", job.external_apply_url, true);
   addDetail(grid, "Job ID", job.job_id);
   panel.append(grid);
   if (job.description) {
