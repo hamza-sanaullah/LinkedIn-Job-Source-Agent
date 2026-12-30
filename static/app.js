@@ -116,7 +116,7 @@ function renderApifyTab(job) {
   if (!job) {
     const p = document.createElement("p");
     p.className = "result-reason";
-    p.textContent = "Waiting for Apify job details…";
+    p.textContent = "Waiting for job details…";
     panel.append(p);
     return;
   }
@@ -363,7 +363,7 @@ form.addEventListener("submit", async (event) => {
   input.value = "";
   submit.disabled = true;
   submit.querySelector(".button-label").textContent = "Searching…";
-  message.textContent = "Extracting job details from LinkedIn via Apify…";
+  message.textContent = "Extracting job details from LinkedIn…";
   liveLog.replaceChildren();
   byId("activity-tab").textContent = "Activity log";
   renderApifyTab(null);

@@ -1,5 +1,6 @@
 """Run a resumable, bounded live benchmark against collected LinkedIn URLs."""
 
+import utils.session
 import argparse
 import csv
 import hashlib
